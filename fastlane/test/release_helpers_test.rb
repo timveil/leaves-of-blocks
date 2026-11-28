@@ -1157,17 +1157,23 @@ SCREENSHOTS_PATH = './fastlane/screenshots' unless defined?(SCREENSHOTS_PATH)
 SCREENSHOT_LANGUAGES = %w[en-US].freeze unless defined?(SCREENSHOT_LANGUAGES)
 SCREENSHOT_DEVICES = SHOT_DEVICES unless defined?(SCREENSHOT_DEVICES)
 
+require_relative '../project_root'
+
+# Called as the lanes call it, with no root: the default project_root lookup is
+# what production uses, so it is what is exercised. The temporary repository
+# carries the same marker the real one does.
 Dir.mktmpdir do |root|
+  FileUtils.touch(File.join(root, '.xcode-version'))
   shots = File.join(root, 'fastlane', 'screenshots')
   SCREENSHOT_LANGUAGES.each { |locale| SCREENSHOT_DEVICES.each { |device| write_shots(shots, locale, device) } }
 
   Dir.chdir(File.join(root, 'fastlane')) do
-    assert_equal(true, ensure_app_store_screenshots_complete!(root: root),
+    assert_equal(true, ensure_app_store_screenshots_complete!,
                  "from fastlane/, where lane code runs, the gate finds the set deliver uploads")
   end
 
   Dir.chdir(root) do
-    assert_equal(true, ensure_app_store_screenshots_complete!(root: root),
+    assert_equal(true, ensure_app_store_screenshots_complete!,
                  "from the repository root, the gate finds the same set")
   end
 end

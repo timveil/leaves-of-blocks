@@ -34,16 +34,10 @@ DEVELOPER_EMAIL = ENV["LOCAL_FASTLANE_DEVELOPER_EMAIL"]
 # against a hardcoded 26.5 took out `beta`, `deploy`, `screenshots` and
 # `test_api_auth` at once, with releases blocked until the constant changed.
 # A floor does not have that failure mode.
-# Resolve the repository root by looking for a file known to live there.
 #
-# fastlane runs with Dir.pwd at either the repo root or fastlane/ depending on
-# how it was invoked, so no fixed relative path is safe. Every caller that
-# needs a repo-relative file goes through this rather than guessing -- guessing
-# is how a working check reports a false failure (conventions/shared-rule-single-source.md).
-def project_root(marker)
-  ['..', '.'].map { |d| File.expand_path(d, Dir.pwd) }
-             .find { |d| File.exist?(File.join(d, marker)) }
-end
+# project_root lives in its own file so the Ruby test suite can load it without
+# fastlane. This file is loaded with a plain `require`, so __dir__ resolves.
+require File.join(__dir__, 'project_root')
 
 def ensure_minimum_xcode_version!
   require 'shellwords'
