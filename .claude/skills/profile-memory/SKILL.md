@@ -16,9 +16,9 @@ One app target, iOS only: iPhone and iPad. There is **no macOS app** — `SUPPOR
 ./scripts/profile-memory.sh --device ipad --skip-build   # same build, other simulator
 ```
 
-Each run takes roughly 10–15 minutes. Run it in the background. Don't run both devices at once: they share one DerivedData folder. Useful flags: `--rounds N` (default 10, minimum 4), `--drops N` (blocks dropped per game), `--max-growth-kb N` (default 512).
+Each run takes roughly 10–15 minutes. Run it in the background. Don't run both devices at once: they share one DerivedData folder. Useful flags: `--rounds N` (default 10, minimum 8, because fewer rounds are dominated by the settling after the first game and fail on flat memory), `--drops N` (blocks dropped per game), `--max-growth-kb N` (default 512).
 
-The script builds Debug, boots its own `LoB Memory Profile (<device>)` simulator so it never touches a simulator another session is using, and runs `LeavesOfBlocksUITests/MemorySoakUITests`. That test plays every round **in one process** (start a game, drop blocks, open History and Statistics, go Home) and stops on the Home screen after each round. At each stop the script samples `footprint`. At the end the test holds the app idle while the script runs `leaks` with `MallocStackLogging` on. The test skips itself unless `MEMORY_SOAK` is set, so the normal suite and CI never run it.
+The script builds Debug, creates a fresh `LoB Memory Profile (<device>) <pid>` simulator for the run and deletes it on exit. It never touches a simulator another session is using, and every run starts from an empty Core Data store. It then runs `LeavesOfBlocksUITests/MemorySoakUITests`. That test plays every round **in one process** (start a game, drop blocks, open History and Statistics, go Home) and stops on the Home screen after each round. At each stop the script samples `footprint`. At the end the test holds the app idle while the script runs `leaks` with `MallocStackLogging` on. The test skips itself unless `MEMORY_SOAK` is set, so the normal suite and CI never run it.
 
 Output lands in `build/memory-profile/<device>/`: `footprint.csv`, `leaks.txt`, `footprint.txt` and `xcodebuild.log`.
 

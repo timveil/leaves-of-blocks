@@ -142,5 +142,56 @@ else
 fi
 
 echo
+echo "runtime-id"
+
+# Real `simctl list runtimes` lines. simulator-runtime.sh returns the point
+# version, which is not always the label: 26.4's point version is 26.4.1.
+runtimes='== Runtimes ==
+iOS 26.4 (26.4.1 - 23E254a) - com.apple.CoreSimulator.SimRuntime.iOS-26-4
+iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
+iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+
+expect_eq "finds a runtime whose point version differs from its label" \
+  "$(printf '%s\n' "$runtimes" | "$PROFILE" runtime-id 26.4.1)" "com.apple.CoreSimulator.SimRuntime.iOS-26-4"
+expect_eq "does not match a point version by prefix" \
+  "$(printf '%s\n' "$runtimes" | "$PROFILE" runtime-id 26.5)" "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+# A device-specific runtime can create only that device, so an iPad would fail.
+expect_eq "prefers the general runtime over a device-specific one listed first" \
+  "$(printf '%s\n' "$runtimes" | "$PROFILE" runtime-id 27.2)" "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+
+if printf '%s\n' "$runtimes" | "$PROFILE" runtime-id 99.0 >/dev/null 2>&1; then
+  bad "an uninstalled runtime fails" "exited 0"
+else
+  ok "an uninstalled runtime fails"
+fi
+
+echo
+echo "arguments"
+
+# A 4-round run fitted 716 KB/round to memory that 10 rounds showed was flat:
+# the settling after the first game dominates a short fit and fails it. So a run
+# too short to judge is refused up front, before anything is built or booted.
+# Stubbed Xcode tools, so an argument check that regresses fails here in a
+# moment instead of building the app and booting a simulator from a test run.
+mkdir -p "$tmp/bin"
+printf '#!/bin/sh\nexit 99\n' > "$tmp/bin/xcrun"
+printf '#!/bin/sh\nexit 99\n' > "$tmp/bin/xcodebuild"
+chmod +x "$tmp/bin/xcrun" "$tmp/bin/xcodebuild"
+
+# The exit code alone is not enough: simulator-runtime.sh also exits 2 when the
+# stubbed xcrun fails, so a run that got past the check would look the same.
+err="$(PATH="$tmp/bin:$PATH" "$PROFILE" --rounds 4 --out "$tmp/out" 2>&1 >/dev/null)"
+status=$?
+expect_eq "too few rounds to judge growth is a usage error" "$status" "2"
+case "$err" in
+  *"--rounds must be at least"*) ok "the refusal names --rounds" ;;
+  *) bad "the refusal names --rounds" "got: $err" ;;
+esac
+PATH="$tmp/bin:$PATH" "$PROFILE" --rounds 8 --out "$tmp/out" 2>&1 | grep -q -- "--rounds must be" \
+  && bad "the default-length floor is accepted" "--rounds 8 was refused" \
+  || ok "--rounds 8 gets past the check"
+
+echo
 echo "$pass passed, $fail failed"
 [[ "$fail" -eq 0 ]]

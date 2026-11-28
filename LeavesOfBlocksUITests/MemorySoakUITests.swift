@@ -98,10 +98,19 @@ final class MemorySoakUITests: XCTestCase {
         // A fixed sequence per round, so two runs of the script drop blocks in
         // the same places and their numbers are comparable.
         var generator = SeededGenerator(seed: UInt64(round))
-        for _ in 0..<drops {
-            if app.buttons["game_over_new_game_button"].exists { return }
+        let gameOver = app.buttons["game_over_new_game_button"]
+        for drop in 0..<drops {
+            if gameOver.exists { return }
             let block = app.otherElements.matching(identifier: "draggable_block").element(boundBy: 0)
-            guard block.waitForExistence(timeout: 2) else { return }
+            // A game that ended is the one legitimate short round. The overlay
+            // animates in, so it may land just after the block wait gives up.
+            // Any other missing block is a UI failure, and passing over it
+            // would let a soak that dropped nothing report a clean verdict.
+            guard block.waitForExistence(timeout: 2) else {
+                if gameOver.waitForExistence(timeout: 2) { return }
+                XCTFail("Round \(round): no draggable block at drop \(drop + 1) and the game is not over")
+                return
+            }
             let target = CGVector(dx: Double.random(in: 0.1...0.9, using: &generator),
                                   dy: Double.random(in: 0.1...0.9, using: &generator))
             block.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

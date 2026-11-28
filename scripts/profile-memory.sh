@@ -29,6 +29,7 @@
 #   growth-verdict <csv> <max-kb>   slope over rounds >= 1     -> exit 0/1 (2: too few)
 #   app-leaks                       stdin: `leaks` output      -> count of app-owned leaks
 #   app-pid <bundle-id>             stdin: `launchctl list`    -> the app's pid (1: not running)
+#   runtime-id <point-version>      stdin: `simctl list runtimes` -> runtime identifier (1: none)
 
 set -euo pipefail
 
@@ -97,7 +98,27 @@ app_pid_from_list() {
   '
 }
 
+# Matched on the point version inside the parentheses -- "iOS 26.4 (26.4.1 -
+# ...)" -- because that is what simulator-runtime.sh returns, and the label in
+# front is not always the same string. A device-specific runtime
+# (...SimRuntime.iOS-27-2-iPhone19-4) can create only that one device, so a
+# general runtime of the same version wins over it regardless of list order.
+runtime_id_from_list() {
+  awk -v want="($1 - " '
+    index($0, want) == 0 { next }
+    $NF ~ /-(iPhone|iPad)[0-9-]*$/ { if (specific == "") specific = $NF; next }
+    { print $NF; found = 1; exit }
+    END {
+      if (found) exit 0
+      if (specific != "") { print specific; exit 0 }
+      exit 1
+    }
+  '
+}
+
 case "${1:-}" in
+  runtime-id) [[ $# -eq 2 ]] || { echo "usage: $0 runtime-id <point-version>" >&2; exit 2; }
+    runtime_id_from_list "$2"; exit ;;
   app-pid) [[ $# -eq 2 ]] || { echo "usage: $0 app-pid <bundle-id>" >&2; exit 2; }
     app_pid_from_list "$2"; exit ;;
   footprint-kb) footprint_kb; exit ;;
@@ -138,7 +159,9 @@ case "$device" in
   ipad) device_type="com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB" ;;
   *) usage ;;
 esac
-[[ "$rounds" =~ ^[0-9]+$ && "$rounds" -ge 4 ]] || { echo "--rounds must be at least 4" >&2; exit 2; }
+# A short run is dominated by the settling that follows the first game: 4
+# rounds fitted 716 KB/round to memory that 10 rounds showed was flat.
+[[ "$rounds" =~ ^[0-9]+$ && "$rounds" -ge 8 ]] || { echo "--rounds must be at least 8" >&2; exit 2; }
 
 out="${out:-$ROOT/build/memory-profile/$device}"
 mkdir -p "$out"
@@ -146,18 +169,22 @@ derived="$ROOT/build/memory-profile/DerivedData"
 
 # MARK: - Simulator
 
-# A dedicated simulator, so the run never shares a booted device with another
-# session or the developer's own testing, and its Core Data store starts from
-# whatever the previous soak left rather than from someone's real history.
-sim_name="LoB Memory Profile ($device)"
+# A fresh simulator per run, deleted on exit. Reusing one by name would let two
+# runs -- or a developer who opened that device -- drive and sample the same
+# app; a new one cannot be anyone else's. It also starts every run from an
+# empty Core Data store, so history rows left by an earlier run cannot add
+# growth to this one.
 runtime_version="$("$SCRIPT_DIR/simulator-runtime.sh")"
-runtime_id="$(xcrun simctl list runtimes | awk -v v="iOS $runtime_version " 'index($0, v) == 1 { print $NF; exit }')"
-[[ -n "$runtime_id" ]] || { echo "no simulator runtime for iOS $runtime_version" >&2; exit 1; }
+runtime_id="$(xcrun simctl list runtimes | runtime_id_from_list "$runtime_version")" \
+  || { echo "no simulator runtime for iOS $runtime_version" >&2; exit 1; }
 
-udid="$(xcrun simctl list devices | awk -v n="$sim_name" 'index($0, "    " n " (") == 1 { gsub(/[()]/, "", $(NF - 1)); print $(NF - 1); exit }')"
-if [[ -z "$udid" ]]; then
-  udid="$(xcrun simctl create "$sim_name" "$device_type" "$runtime_id")"
-fi
+sim_name="LoB Memory Profile ($device) $$"
+udid="$(xcrun simctl create "$sim_name" "$device_type" "$runtime_id")"
+delete_simulator() {
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+  xcrun simctl delete "$udid"
+}
+trap delete_simulator EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
 echo "simulator: $sim_name ($udid), iOS $runtime_version"
 
@@ -197,6 +224,9 @@ echo "round,footprint_kb" > "$out/footprint.csv"
 rm -f "$out/leaks.txt" "$out/.leaks-ran"
 
 echo "soaking: $rounds rounds of $drops drops, then ${idle}s idle"
+# xcodebuild strips the TEST_RUNNER_ prefix and hands the rest to the test
+# runner's environment, so these arrive as MEMORY_SOAK, MEMORY_SOAK_ROUNDS and
+# so on -- the names MemorySoakUITests reads.
 TEST_RUNNER_MEMORY_SOAK=1 \
 TEST_RUNNER_MEMORY_SOAK_ROUNDS="$rounds" \
 TEST_RUNNER_MEMORY_SOAK_DROPS="$drops" \
