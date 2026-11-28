@@ -66,7 +66,7 @@ A SwiftUI + SpriteKit iOS puzzle game ("Leaves of Blocks") in the Block Blast ge
 
 - Bundle ID: `timothy.veil.LeavesOfBlocks`
 - Deployment target: iOS 18.0+
-- iPhone-only (`TARGETED_DEVICE_FAMILY = 1`)
+- iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`). iPhone is portrait-only; iPad supports every orientation and iPadOS windowing. In regular width the board scales via `BoardLayout.boardScale` (sized from a `GeometryReader`, since the screen's own frame grows when the column overflows); compact width, which includes every iPhone, stays at 1x
 - Xcode 26+; Swift 5
 - Zero third-party runtime dependencies (system frameworks only: SwiftUI, SpriteKit, GameKit, Core Data)
 - Game Center is opt-in (off by default), gated behind `GameCenterPreference`. Entitlement lives at `LeavesOfBlocks/LeavesOfBlocks.entitlements`.

@@ -9,6 +9,11 @@ struct BoardView: View {
     @State private var gridFrame: CGRect = .zero
     @State private var blockSlotsFrame: CGRect = .zero
     @State private var viewBounds: CGRect = .zero
+    /// The space the board column is offered, which `boardScale` fits into.
+    /// Measured separately from `viewBounds` because that frame stretches
+    /// when the column overflows it, so sizing the board from it kept an
+    /// oversized board oversized after rotating an iPad to landscape.
+    @State private var offeredSize: CGSize = .zero
     @State private var scoreRowHeight: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// When true at game-over, the results overlay is hidden so the player can
@@ -111,8 +116,8 @@ struct BoardView: View {
     private var boardScale: CGFloat {
         BoardLayout.boardScale(
             available: CGSize(
-                width: viewBounds.width - 2 * GameTheme.Layout.largePadding,
-                height: viewBounds.height
+                width: offeredSize.width - 2 * GameTheme.Layout.largePadding,
+                height: offeredSize.height
             ),
             fixedHeight: scoreRowHeight + ColumnMetrics.fixedHeight,
             scalableSize: CGSize(width: baseGameWidth, height: baseGameWidth + ColumnMetrics.trayHeight),
@@ -128,6 +133,21 @@ struct BoardView: View {
     private var scaledCellSize: CGFloat { cellSize * boardScale }
     
     var body: some View {
+        // A GeometryReader is exactly as big as the space offered to it,
+        // whatever its content needs, so the board can be sized from it
+        // without the oversized column inflating the measurement. It places
+        // its child top-leading, though, so the frame re-centers the screen,
+        // which is a point or two wider than the window, as it was before.
+        GeometryReader { proxy in
+            board
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .onChange(of: proxy.size, initial: true) { _, size in
+                    offeredSize = size
+                }
+        }
+    }
+
+    private var board: some View {
         BaseScreenView(showsStatusBar: false) {
             ZStack {
                 // Score, assist bar, and grid sit ~20pt apart so the thin
