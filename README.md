@@ -48,7 +48,7 @@
 ### Polished Design
 - **Custom Animations**: Hand-crafted visuals and particle effects
 - **Intuitive Controls**: Smooth drag-and-drop with haptic feedback
-- **Responsive UI**: Optimized for all iPhone sizes with 60fps performance
+- **Responsive UI**: Optimized for every iPhone and iPad size, in any orientation on iPad, with 60fps performance
 - **Accessibility**: Full accessibility support built-in
 - **Speaks your language**: every locale declared in [`.locales`](.locales) gets the interface, the App Store listing and the screenshots — not just the menus
 

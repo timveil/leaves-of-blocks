@@ -364,6 +364,40 @@ final class LeavesOfBlocksUITests: XCTestCase {
         XCTAssertTrue(showResults.waitForNonExistence(timeout: defaultTimeout), "Show Results button should be gone once results return")
     }
 
+    @MainActor
+    func testBoardFitsOnScreenAfterRotatingToLandscapeOnIPad() throws {
+        // iPad is the only device the app lets rotate; the iPhone layout is
+        // portrait-only, so there is nothing to check there.
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Landscape is iPad-only")
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        // Given a game in progress in portrait, where the board is at its
+        // largest
+        let startButton = app.buttons["start_game_button"]
+        XCTAssertTrue(startButton.waitForExistence(timeout: defaultTimeout), "Start button should exist")
+        startButton.tap()
+        XCTAssertTrue(waitForGameGrid(timeout: defaultTimeout), "Game grid should appear")
+
+        // When the player turns the iPad to landscape, where height is short
+        XCUIDevice.shared.orientation = .landscapeLeft
+
+        // Then the board shrinks so the grid and the block tray stay inside
+        // the window. iPadOS 26 decides the window's shape (full screen, or a
+        // window at whatever size it was left), so fit is checked against the
+        // window rather than the screen. The rotation animates, so give the
+        // layout a moment to settle before failing.
+        let grid = app.otherElements["spritekit_game_grid"]
+        let tray = app.otherElements["block_container"]
+        let window = app.windows.firstMatch
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while !(window.frame.contains(grid.frame) && window.frame.contains(tray.frame)), Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+        }
+        XCTAssertTrue(window.frame.contains(grid.frame), "Grid \(grid.frame) should fit inside the window \(window.frame)")
+        XCTAssertTrue(window.frame.contains(tray.frame), "Block tray \(tray.frame) should fit inside the window \(window.frame)")
+    }
+
     // MARK: - Helper Methods
     
     @MainActor

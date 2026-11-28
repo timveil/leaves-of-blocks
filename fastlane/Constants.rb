@@ -141,10 +141,13 @@ end
 
 # Screenshot Configuration
 # The iPhone 18 Pro Max shares the 17 Pro Max's 1320x2868 @3x display, so this
-# is the same App Store screenshot size. Preflight checks each name exists on
-# the runtime simulator_runtime_version resolves to.
+# is the same App Store screenshot size. The iPad Pro 13-inch (M5) renders
+# 2064x2752, the 13-inch size App Store Connect requires once an app supports
+# iPad. Preflight checks each name exists on the runtime
+# simulator_runtime_version resolves to.
 SCREENSHOT_DEVICES = [
-  "iPhone 18 Pro Max"
+  "iPhone 18 Pro Max",
+  "iPad Pro 13-inch (M5)"
 ]
 # Kept in step with .locales by scripts/check-locales.sh, which fails CI if
 # this list and the manifest disagree.
@@ -307,11 +310,13 @@ FastlaneCore::DeviceManager.singleton_class.prepend(FastlaneCoreDevicePointVersi
 # fastlane snapshot's HTML report (`screenshots.html`) maps screenshot filenames
 # to device sections via a hardcoded list that stops at iPhone 15. Screenshots
 # from newer devices (iPhone 16/17/18/Air etc.) get filtered out and the report
-# renders empty. Extend the mapping with the modern iPhone lineup.
+# renders empty. Extend the mapping with the modern iPhone lineup and the iPad
+# in SCREENSHOT_DEVICES.
 begin
   require 'snapshot/reports_generator'
   module SnapshotReportsModernDevices
     EXTRA_DEVICES = {
+      'iPad Pro 13-inch (M5)' => 'iPad Pro 13-inch (M5)',
       'iPhone 18 Pro Max' => 'iPhone 18 Pro Max',
       'iPhone 18 Pro' => 'iPhone 18 Pro',
       'iPhone Air' => 'iPhone Air',

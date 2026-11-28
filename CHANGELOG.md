@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Play on iPad — the board grows to fill the larger screen, in portrait or landscape and in a window of any size, and the menus stay comfortably readable instead of stretching edge to edge
 
 ### Changed
 
