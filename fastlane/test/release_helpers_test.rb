@@ -1119,6 +1119,15 @@ Dir.mktmpdir do |dir|
                "an empty directory is reported rather than passing for lack of anything to compare")
 end
 
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'en-US', device) }
+  SHOT_DEVICES.each { |device| write_shots(dir, 'it-IT', device) }
+  FileUtils.touch(File.join(dir, 'screenshots.html'))
+  assert_equal(['it-IT: screenshots for a language that is not shipped'],
+               incomplete_screenshot_sets(dir: dir, locales: %w[en-US], devices: SHOT_DEVICES),
+               "a folder for an unshipped language is reported, since deliver uploads every folder")
+end
+
 puts "ensure_screenshots_complete!"
 
 Dir.mktmpdir do |dir|
@@ -1135,6 +1144,37 @@ Dir.mktmpdir do |dir|
   assert_equal(true, !error.nil?, "an incomplete set stops the lane")
   assert_equal(true, error&.message.to_s.include?('ja / iPhone 18 Pro Max'),
                "the error names each incomplete set")
+end
+
+puts "ensure_app_store_screenshots_complete!"
+
+# The lane-level gate must read the directory deliver uploads from, which the
+# Deliverfile names as SCREENSHOTS_PATH relative to the working directory. From
+# the wrong directory both miss the screenshots, and the gate fails closed
+# rather than passing a set deliver will not read.
+SCREENSHOTS_PATH = './fastlane/screenshots' unless defined?(SCREENSHOTS_PATH)
+SCREENSHOT_LANGUAGES = %w[en-US].freeze unless defined?(SCREENSHOT_LANGUAGES)
+SCREENSHOT_DEVICES = SHOT_DEVICES unless defined?(SCREENSHOT_DEVICES)
+
+Dir.mktmpdir do |root|
+  shots = File.join(root, 'fastlane', 'screenshots')
+  SCREENSHOT_LANGUAGES.each { |locale| SCREENSHOT_DEVICES.each { |device| write_shots(shots, locale, device) } }
+
+  Dir.chdir(root) do
+    assert_equal(true, ensure_app_store_screenshots_complete!,
+                 "from the directory deliver resolves SCREENSHOTS_PATH against, a complete set passes")
+  end
+
+  Dir.chdir(File.join(root, 'fastlane')) do
+    raised = begin
+      ensure_app_store_screenshots_complete!
+      false
+    rescue FastlaneCore::UserError
+      true
+    end
+    assert_equal(true, raised,
+                 "from a directory where deliver would find nothing, the gate fails closed")
+  end
 end
 
 puts

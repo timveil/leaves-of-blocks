@@ -1148,6 +1148,13 @@ def incomplete_screenshot_sets(dir:, locales:, devices:)
       problems << "#{locale}: #{count} screenshots from #{device}, which is not a screenshot device"
     end
   end
+
+  # deliver uploads every folder it finds, so one for a language that is no
+  # longer shipped would be uploaded too. A fresh capture clears the directory
+  # first; screenshots_only uploads whatever is there.
+  (Dir.children(dir).select { |entry| File.directory?(File.join(dir, entry)) } - locales).sort.each do |extra|
+    problems << "#{extra}: screenshots for a language that is not shipped"
+  end
   problems
 end
 
@@ -1168,15 +1175,14 @@ def ensure_screenshots_complete!(dir:, locales:, devices:)
   true
 end
 
-# The gate as the lanes use it: the directory deliver uploads from, checked
-# against the languages and devices snapshot captures. Resolved through
-# project_root because fastlane's working directory varies.
+# The gate as the lanes use it, checked against the languages and devices
+# snapshot captures. The directory is SCREENSHOTS_PATH resolved exactly as the
+# Snapfile and Deliverfile resolve it, against the working directory, so the
+# set checked is the set uploaded. From a directory where deliver would find
+# nothing, so does this, and the lane stops instead of uploading.
 def ensure_app_store_screenshots_complete!
-  root = project_root('.xcode-version')
-  FastlaneCore::UI.user_error!("Could not locate the project root from #{Dir.pwd}") unless root
-
   ensure_screenshots_complete!(
-    dir: File.join(root, 'fastlane', 'screenshots'),
+    dir: File.expand_path(SCREENSHOTS_PATH),
     locales: SCREENSHOT_LANGUAGES,
     devices: SCREENSHOT_DEVICES
   )
