@@ -377,7 +377,13 @@ final class LeavesOfBlocksUITests: XCTestCase {
         let startButton = app.buttons["start_game_button"]
         XCTAssertTrue(startButton.waitForExistence(timeout: defaultTimeout), "Start button should exist")
         startButton.tap()
-        XCTAssertTrue(waitForGameGrid(timeout: defaultTimeout), "Game grid should appear")
+        // Both must be on screen before measuring: waitForGameGrid settles
+        // for either, and a missing element's zero frame at the origin would
+        // count as inside the window, passing the check below vacuously.
+        let grid = app.otherElements["spritekit_game_grid"]
+        let tray = app.otherElements["block_container"]
+        XCTAssertTrue(grid.waitForExistence(timeout: defaultTimeout), "Game grid should appear")
+        XCTAssertTrue(tray.waitForExistence(timeout: defaultTimeout), "Block tray should appear")
 
         // When the player turns the iPad to landscape, where height is short
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -387,8 +393,6 @@ final class LeavesOfBlocksUITests: XCTestCase {
         // window at whatever size it was left), so fit is checked against the
         // window rather than the screen. The rotation animates, so give the
         // layout a moment to settle before failing.
-        let grid = app.otherElements["spritekit_game_grid"]
-        let tray = app.otherElements["block_container"]
         let window = app.windows.firstMatch
         let deadline = Date(timeIntervalSinceNow: 5)
         while !(window.frame.contains(grid.frame) && window.frame.contains(tray.frame)), Date() < deadline {
