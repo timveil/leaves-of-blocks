@@ -1,8 +1,6 @@
-Peças mais justas quando o tabuleiro aperta.
+Agora com suporte para iPad!
 
-• Um tabuleiro bagunçado não garante mais peças fáceis — o jogo agora avalia o espaço real disponível antes de sortear as próximas peças, então deixar a bagunça crescer tem consequência de novo
-• A pontuação do card "Continuar Jogo" na tela inicial agora usa separador de milhar, como todas as outras pontuações do jogo
-• Pontuações abreviadas, como 12,5K, agora usam a vírgula decimal da sua região, assim como os outros números na tela
-• Depois de uma nova pontuação máxima, o jogo pode perguntar se você quer avaliá-lo na App Store — no máximo uma vez por versão, nunca durante a partida, e só depois de algumas rodadas
+• O tabuleiro se ajusta ao tamanho da tela do iPad, em retrato ou paisagem
+• Os menus ficam confortáveis e legíveis, sem esticar de ponta a ponta
 
-Obrigado por jogar Leaves of Blocks.
+Obrigado por jogar Leaves of Blocks!

@@ -1,8 +1,6 @@
-Faire Steine für ein ehrliches Spielfeld
+Jetzt auch auf dem iPad!
 
-• Ein unübersichtliches, zersplittertes Spielfeld bekommt jetzt keine leichten Steine mehr geschenkt – das Spiel schaut genau hin, wie viel Platz wirklich noch frei ist
-• Der Punktestand auf der Karte „Spiel fortsetzen“ zeigt jetzt ein Tausendertrennzeichen, wie überall sonst im Spiel
-• Verkürzte Punktzahlen wie 12,5K verwenden jetzt das Dezimaltrennzeichen deiner Region
-• Nach einer neuen Bestleistung fragt dich das Spiel gelegentlich nach einer Bewertung im App Store – höchstens einmal pro Version und nie mitten im Spiel
+• Das Spielfeld wächst mit dem größeren Bildschirm mit – im Hoch- und im Querformat
+• Menüs bleiben angenehm lesbar, statt sich über den ganzen Bildschirm zu strecken
 
 Danke, dass du Leaves of Blocks spielst!

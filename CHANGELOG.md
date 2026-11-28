@@ -8,11 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Play on iPad — the board grows to fill the larger screen, in portrait or landscape, and the menus stay comfortably readable instead of stretching edge to edge
 
 ### Changed
 
 ### Fixed
+
+## [2.1.2] - 2026-11-28
+
+### Added
+- Play on iPad — the board grows to fill the larger screen, in portrait or landscape, and the menus stay comfortably readable instead of stretching edge to edge
 
 ## [2.1.1] - 2026-11-21
 
@@ -295,7 +299,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - COPPA compliant with no data collection
 - iPhone-optimized experience with portrait orientation
 
-[Unreleased]: https://github.com/timveil/leaves-of-blocks/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/timveil/leaves-of-blocks/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/timveil/leaves-of-blocks/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/timveil/leaves-of-blocks/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/timveil/leaves-of-blocks/compare/v2.0.7...v2.1.0
 [2.0.7]: https://github.com/timveil/leaves-of-blocks/compare/v2.0.6...v2.0.7

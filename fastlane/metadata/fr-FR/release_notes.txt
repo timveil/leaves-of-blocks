@@ -1,8 +1,7 @@
-Le jeu redevient plus exigeant quand ta grille est encombrée.
+Leaves of Blocks s'adapte maintenant à l'iPad.
 
-• Une grille encombrée ne te récompense plus avec des pièces faciles : le jeu évalue désormais l'espace réellement disponible et adapte la difficulté en conséquence
-• Après un nouveau record personnel, il peut t'être proposé de noter l'application sur l'App Store — jamais pendant une partie, et au plus une fois par version
-• Le score affiché sur la carte « Continuer la partie » de l'écran d'accueil utilise maintenant un séparateur de milliers, comme tous les autres scores du jeu
-• Les scores abrégés comme 12,5K utilisent désormais la virgule décimale de ta région, pour rester cohérents avec le reste de l'affichage
+• La grille s'agrandit pour profiter pleinement de l'écran de ton iPad
+• Fonctionne aussi bien en portrait qu'en paysage
+• Les menus restent lisibles et bien proportionnés, sans s'étirer d'un bord à l'autre
 
-Merci de jouer à Leaves of Blocks, et bonne partie !
+Merci de jouer à Leaves of Blocks !

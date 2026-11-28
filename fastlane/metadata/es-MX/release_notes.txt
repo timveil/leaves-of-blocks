@@ -1,8 +1,6 @@
-Lo más importante primero: el juego vuelve a jugar limpio contigo.
+¡Ahora puedes jugar en iPad!
 
-• Si dejas que el tablero se te complique, ya no te premia con bloques fáciles: ahora evalúa cuánto espacio te queda de verdad y reparte bloques en consecuencia.
-• Después de superar tu mejor puntaje, es posible que te pidamos una calificación en la App Store; lo hacemos como máximo una vez por versión, nunca a mitad de una partida, y solo después de que ya llevas varias partidas jugadas.
-• El puntaje en la tarjeta de "Continuar partida" de la pantalla principal ahora usa separador de miles, igual que el resto de los puntajes del juego.
-• Los puntajes abreviados como 12.5K ahora usan el separador decimal de tu región, para que coincidan con el resto de los números en pantalla.
+• El tablero se adapta para aprovechar toda la pantalla, en vertical o en horizontal
+• Los menús se mantienen claros y bien proporcionados, sin estirarse de más
 
 Gracias por jugar Leaves of Blocks.
