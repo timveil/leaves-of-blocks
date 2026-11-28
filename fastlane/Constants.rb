@@ -163,6 +163,11 @@ SCREENSHOT_LANGUAGES = [
   "zh-Hans",
   "zh-Hant"
 ]
+# How many times snapshot reruns a language whose capture failed. Every
+# language runs on every SCREENSHOT_DEVICES entry, and with no retry a single
+# flaky run lost that language for the whole release (#235). Shared by the
+# `screenshots` lane and the release so the two capture the same way.
+SCREENSHOT_CAPTURE_RETRIES = 2
 
 # Fastlane Paths
 METADATA_PATH = "./fastlane/metadata"

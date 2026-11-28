@@ -1061,6 +1061,82 @@ assert_equal(true, paths.include?('metadata/ja/release_notes.txt'), "stages ever
 assert_equal(true, paths.include?('../CHANGELOG.md'), "stages the changelog")
 assert_equal(true, paths.include?('../LeavesOfBlocks.xcodeproj/project.pbxproj'), "stages the project file")
 
+puts "incomplete_screenshot_sets"
+
+# The screenshot directory deliver uploads from, built per test. A flaky
+# capture used to leave a language short and the release carried on to upload
+# it (#235), so every shape of "short" is exercised here.
+SHOT_DEVICES = ['iPhone 18 Pro Max', 'iPad Pro 13-inch (M5)'].freeze
+SHOT_SCREENS = %w[01_HomeScreen 02_Gameplay 03_GameHistory 04_GameDetail].freeze
+
+def write_shots(dir, locale, device, screens = SHOT_SCREENS)
+  FileUtils.mkdir_p(File.join(dir, locale))
+  screens.each { |screen| FileUtils.touch(File.join(dir, locale, "#{device}-#{screen}.png")) }
+end
+
+Dir.mktmpdir do |dir|
+  %w[en-US ja].each { |locale| SHOT_DEVICES.each { |device| write_shots(dir, locale, device) } }
+  assert_equal([], incomplete_screenshot_sets(dir: dir, locales: %w[en-US ja], devices: SHOT_DEVICES),
+               "a complete set reports nothing")
+end
+
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'en-US', device) }
+  FileUtils.mkdir_p(File.join(dir, 'ja'))
+  problems = incomplete_screenshot_sets(dir: dir, locales: %w[en-US ja], devices: SHOT_DEVICES)
+  assert_equal(true, problems.any? { |p| p.start_with?('ja / iPhone 18 Pro Max') },
+               "a language with no screenshots is reported for the iPhone")
+  assert_equal(true, problems.any? { |p| p.start_with?('ja / iPad Pro 13-inch (M5)') },
+               "a language with no screenshots is reported for the iPad")
+end
+
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'en-US', device) }
+  problems = incomplete_screenshot_sets(dir: dir, locales: %w[en-US nl-NL], devices: SHOT_DEVICES)
+  assert_equal(true, problems.any? { |p| p.start_with?('nl-NL') },
+               "a language whose directory is missing entirely is reported")
+end
+
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'en-US', device) }
+  write_shots(dir, 'nl-NL', 'iPad Pro 13-inch (M5)')
+  write_shots(dir, 'nl-NL', 'iPhone 18 Pro Max', SHOT_SCREENS - ['03_GameHistory'])
+  problems = incomplete_screenshot_sets(dir: dir, locales: %w[en-US nl-NL], devices: SHOT_DEVICES)
+  assert_equal(['nl-NL / iPhone 18 Pro Max: missing 03_GameHistory'], problems,
+               "a device missing one screen another set has is reported, naming the screen")
+end
+
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'de-DE', device) }
+  write_shots(dir, 'de-DE', 'iPhone 17 Pro')
+  problems = incomplete_screenshot_sets(dir: dir, locales: %w[de-DE], devices: SHOT_DEVICES)
+  assert_equal(['de-DE: 4 screenshots from iPhone 17 Pro, which is not a screenshot device'], problems,
+               "stray screenshots from a device outside SCREENSHOT_DEVICES are reported, not uploaded")
+end
+
+Dir.mktmpdir do |dir|
+  assert_equal(['no screenshots found'], incomplete_screenshot_sets(dir: dir, locales: %w[en-US], devices: SHOT_DEVICES),
+               "an empty directory is reported rather than passing for lack of anything to compare")
+end
+
+puts "ensure_screenshots_complete!"
+
+Dir.mktmpdir do |dir|
+  SHOT_DEVICES.each { |device| write_shots(dir, 'en-US', device) }
+  assert_equal(true, ensure_screenshots_complete!(dir: dir, locales: %w[en-US], devices: SHOT_DEVICES),
+               "a complete set passes the gate")
+
+  error = begin
+    ensure_screenshots_complete!(dir: dir, locales: %w[en-US ja], devices: SHOT_DEVICES)
+    nil
+  rescue FastlaneCore::UserError => e
+    e
+  end
+  assert_equal(true, !error.nil?, "an incomplete set stops the lane")
+  assert_equal(true, error&.message.to_s.include?('ja / iPhone 18 Pro Max'),
+               "the error names each incomplete set")
+end
+
 puts
 if $fail.zero?
   puts "All #{$pass} checks passed."

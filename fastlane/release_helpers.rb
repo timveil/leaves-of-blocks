@@ -1105,6 +1105,83 @@ def verify_release_notes(root: project_root('CHANGELOG.md'), locales: nil, pairs
   true
 end
 
+# Lists what is wrong with the screenshot set deliver is about to upload: a
+# language or device with fewer screens than the rest, or images from a device
+# that is not a screenshot device. Empty when the set is complete.
+#
+# snapshot reports a failed language and carries on, and deliver overwrites
+# each listing's screenshots with whatever is on disk, so a flaky capture used
+# to reach the App Store as a listing with screenshots missing (#235).
+#
+# The expected screens are the union of what was captured across every set,
+# not a list kept here: the UI test is the one place that decides which screens
+# exist, and a set is short exactly when another set has a screen it lacks.
+def incomplete_screenshot_sets(dir:, locales:, devices:)
+  # Longest first, so a device whose name prefixes another's ("iPhone 18 Pro"
+  # and "iPhone 18 Pro Max") is matched to the right one.
+  by_length = devices.sort_by { |device| -device.length }
+  screens = Hash.new { |hash, key| hash[key] = [] }
+  strays = Hash.new { |hash, key| hash[key] = Hash.new(0) }
+
+  locales.each do |locale|
+    Dir.glob(File.join(dir, locale, '*.png')).each do |path|
+      name = File.basename(path, '.png')
+      device = by_length.find { |candidate| name.start_with?("#{candidate}-") }
+      if device
+        screens[[locale, device]] << name.delete_prefix("#{device}-")
+      else
+        strays[locale][name.sub(/-\d+_[^-]*\z/, '')] += 1
+      end
+    end
+  end
+
+  expected = screens.values.flatten.uniq.sort
+  return ['no screenshots found'] if expected.empty?
+
+  problems = []
+  locales.each do |locale|
+    devices.each do |device|
+      missing = expected - screens[[locale, device]]
+      problems << "#{locale} / #{device}: missing #{missing.join(', ')}" if missing.any?
+    end
+    strays[locale].each do |device, count|
+      problems << "#{locale}: #{count} screenshots from #{device}, which is not a screenshot device"
+    end
+  end
+  problems
+end
+
+# Stops the lane when the screenshot set is incomplete, before anything is
+# committed or uploaded. Recapturing is cheap; a listing without screenshots,
+# or a build number spent on one, is not.
+def ensure_screenshots_complete!(dir:, locales:, devices:)
+  problems = incomplete_screenshot_sets(dir: dir, locales: locales, devices: devices)
+  if problems.any?
+    FastlaneCore::UI.user_error!(
+      "Screenshots are incomplete, so nothing has been uploaded:\n" +
+      problems.map { |p| "  #{p}" }.join("\n") +
+      "\n\nRecapture them with `fastlane ios screenshots` and run the lane again."
+    )
+  end
+
+  FastlaneCore::UI.message("Screenshots complete for #{locales.length} languages on #{devices.join(', ')}")
+  true
+end
+
+# The gate as the lanes use it: the directory deliver uploads from, checked
+# against the languages and devices snapshot captures. Resolved through
+# project_root because fastlane's working directory varies.
+def ensure_app_store_screenshots_complete!
+  root = project_root('.xcode-version')
+  FastlaneCore::UI.user_error!("Could not locate the project root from #{Dir.pwd}") unless root
+
+  ensure_screenshots_complete!(
+    dir: File.join(root, 'fastlane', 'screenshots'),
+    locales: SCREENSHOT_LANGUAGES,
+    devices: SCREENSHOT_DEVICES
+  )
+end
+
 def verify_uploaded_screenshots
   # Resolved through project_root, not Dir.pwd. fastlane runs with Dir.pwd at
   # either the repo root or fastlane/, so a hardcoded relative glob finds
@@ -1732,13 +1809,16 @@ def _release_core(api_key:, options:, submit:)
   ensure_version_available_on_app_store!(version: new_version)
 
   # Screenshots before disk mutations — UI tests are flaky enough that we'd
-  # rather find out before bumping CHANGELOG/version.
+  # rather find out before bumping CHANGELOG/version. snapshot reports a failed
+  # language and carries on, so the set is checked here rather than trusted.
   FastlaneCore::UI.message("▸ Capturing screenshots")
   build_for_testing
   capture_screenshots(
-    number_of_retries: 0,
+    number_of_retries: SCREENSHOT_CAPTURE_RETRIES,
     only_testing: ["LeavesOfBlocksUITests/LeavesOfBlocksUITests/testCaptureScreenshots"]
   )
+  FastlaneCore::UI.message("▸ Verifying captured screenshots")
+  ensure_app_store_screenshots_complete!
 
   FastlaneCore::UI.message("▸ Updating changelog from commits")
   changelog_updated = update_changelog_from_commits(new_version: new_version)
