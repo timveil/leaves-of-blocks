@@ -105,7 +105,11 @@ platform :ios do
   lane :screenshots_only do
     # Configure App Store Connect API key for App Store
     api_key = app_store_api_key
-    
+
+    # deliver overwrites each listing's screenshots with what is on disk, so a
+    # short set would strip screenshots from the store (#235).
+    ensure_app_store_screenshots_complete!
+
     deliver(
       api_key: api_key,
       skip_binary_upload: true,
@@ -188,10 +192,13 @@ platform :ios do
     # Restrict to the dedicated screenshot test so unrelated gameplay UI
     # tests don't run as part of asset generation.
     capture_screenshots(
-      number_of_retries: 0,
+      number_of_retries: SCREENSHOT_CAPTURE_RETRIES,
       only_testing: ["LeavesOfBlocksUITests/LeavesOfBlocksUITests/testCaptureScreenshots"]
     )
-    
+    # snapshot reports a failed language and exits cleanly, so check the set
+    # rather than announcing success regardless.
+    ensure_app_store_screenshots_complete!
+
     UI.success("✅ Screenshots captured successfully!")
     UI.message("📱 Find your screenshots in: fastlane/screenshots/")
     UI.message("📄 HTML report: fastlane/screenshots/screenshots.html")
