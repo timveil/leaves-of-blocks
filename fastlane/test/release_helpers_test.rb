@@ -1148,10 +1148,11 @@ end
 
 puts "ensure_app_store_screenshots_complete!"
 
-# The lane-level gate must read the directory deliver uploads from, which the
-# Deliverfile names as SCREENSHOTS_PATH relative to the working directory. From
-# the wrong directory both miss the screenshots, and the gate fails closed
-# rather than passing a set deliver will not read.
+# The lane-level gate must read the directory deliver uploads from. deliver and
+# snapshot resolve SCREENSHOTS_PATH from the repository root, while lane code
+# such as this gate runs with Dir.pwd at fastlane/. Resolving against the
+# working directory looked in fastlane/fastlane/screenshots, found nothing,
+# and blocked a release whose screenshots were all on disk (#238).
 SCREENSHOTS_PATH = './fastlane/screenshots' unless defined?(SCREENSHOTS_PATH)
 SCREENSHOT_LANGUAGES = %w[en-US].freeze unless defined?(SCREENSHOT_LANGUAGES)
 SCREENSHOT_DEVICES = SHOT_DEVICES unless defined?(SCREENSHOT_DEVICES)
@@ -1160,22 +1161,24 @@ Dir.mktmpdir do |root|
   shots = File.join(root, 'fastlane', 'screenshots')
   SCREENSHOT_LANGUAGES.each { |locale| SCREENSHOT_DEVICES.each { |device| write_shots(shots, locale, device) } }
 
-  Dir.chdir(root) do
-    assert_equal(true, ensure_app_store_screenshots_complete!,
-                 "from the directory deliver resolves SCREENSHOTS_PATH against, a complete set passes")
+  Dir.chdir(File.join(root, 'fastlane')) do
+    assert_equal(true, ensure_app_store_screenshots_complete!(root: root),
+                 "from fastlane/, where lane code runs, the gate finds the set deliver uploads")
   end
 
-  Dir.chdir(File.join(root, 'fastlane')) do
-    raised = begin
-      ensure_app_store_screenshots_complete!
-      false
-    rescue FastlaneCore::UserError
-      true
-    end
-    assert_equal(true, raised,
-                 "from a directory where deliver would find nothing, the gate fails closed")
+  Dir.chdir(root) do
+    assert_equal(true, ensure_app_store_screenshots_complete!(root: root),
+                 "from the repository root, the gate finds the same set")
   end
 end
+
+raised = begin
+  ensure_app_store_screenshots_complete!(root: nil)
+  false
+rescue FastlaneCore::UserError
+  true
+end
+assert_equal(true, raised, "without a project root to resolve from, the gate stops the lane")
 
 puts
 if $fail.zero?
