@@ -1176,13 +1176,15 @@ def ensure_screenshots_complete!(dir:, locales:, devices:)
 end
 
 # The gate as the lanes use it, checked against the languages and devices
-# snapshot captures. The directory is SCREENSHOTS_PATH resolved exactly as the
-# Snapfile and Deliverfile resolve it, against the working directory, so the
-# set checked is the set uploaded. From a directory where deliver would find
-# nothing, so does this, and the lane stops instead of uploading.
-def ensure_app_store_screenshots_complete!
+# snapshot captures, in the directory deliver uploads from. deliver and snapshot
+# resolve SCREENSHOTS_PATH from the repository root, but lane code like this
+# runs with Dir.pwd at fastlane/, so it is resolved against the project root
+# rather than the working directory (#238).
+def ensure_app_store_screenshots_complete!(root: project_root('.xcode-version'))
+  FastlaneCore::UI.user_error!("Could not locate the project root from #{Dir.pwd}") unless root
+
   ensure_screenshots_complete!(
-    dir: File.expand_path(SCREENSHOTS_PATH),
+    dir: File.expand_path(SCREENSHOTS_PATH, root),
     locales: SCREENSHOT_LANGUAGES,
     devices: SCREENSHOT_DEVICES
   )
