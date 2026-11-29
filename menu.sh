@@ -525,17 +525,17 @@ while true; do
             fi
             ;;
         8)
-            if confirm "This will deploy to the App Store with a new patch version!" "$RED"; then
+            if confirm "This will deploy the project's current version to the App Store!" "$RED"; then
                 load_env
-                run_command "bundle exec fastlane ios deploy version:patch" \
-                            "Deploy to App Store (version bump: patch)"
+                run_command "bundle exec fastlane ios deploy" \
+                            "Deploy to App Store"
             fi
             ;;
         9)
-            if confirm "This will deploy AND submit for App Store review with a new patch version!" "$RED"; then
+            if confirm "This will deploy the project's current version AND submit it for App Store review!" "$RED"; then
                 load_env
-                run_command "bundle exec fastlane ios deploy_and_submit version:patch" \
-                            "Deploy & Submit for App Store Review (version bump: patch)"
+                run_command "bundle exec fastlane ios deploy_and_submit" \
+                            "Deploy & Submit for App Store Review"
             fi
             ;;
         10)
