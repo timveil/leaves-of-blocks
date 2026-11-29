@@ -153,7 +153,7 @@ Each deal draws several candidate sets from the mode's weighted distribution, ra
 
 - **Calm board**: the deal comes from the generous end of the ranking
 - **Board under pressure** (dense, fragmented, dead cells, or simply a long game): the deal comes from the least helpful end
-- **Always solvable**: every deal can be placed in full, so no game is lost to the luck of the draw
+- **Solvable whenever there is room**: as long as the board has an open cell for each block dealt, the deal can be placed in full, so no game is lost to the luck of the draw
 
 Block size is never capped, so a messy board does not earn easier blocks.
 
