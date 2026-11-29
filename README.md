@@ -40,7 +40,7 @@
 ## Key Features
 
 ### Intelligent Gameplay
-- **Smart Difficulty System**: Advanced tiered block generation that responds to player skill
+- **Smart Difficulty System**: Pressure-based block dealing that reads the board, the game's length and the chosen mode (Easy, Moderate, Hard)
 - **Player Analytics**: Comprehensive efficiency metrics and performance tracking
 - **Solvability Guarantee**: Advanced algorithms ensure every puzzle is solvable
 - **Progressive Challenge**: Consequence-based difficulty that maintains engagement
@@ -145,14 +145,22 @@ All utility scripts are organized in the `scripts/` directory for advanced users
 ### Scoring System
 - **Block Placement**: 10 points per cell
 - **Line Clearing**: 100 points per line
-- **Combo Bonuses**: +50 points for multiple simultaneous clears
-- **Efficiency Bonuses**: Better grid management leads to higher scores
+- **Combo Bonuses**: +50 points for each extra line cleared at once
+- **Special Blocks**: Row and column clears score 100; area clears score 200
 
-### Difficulty Tiers
-- **Diverse**: Complex shapes with high variety (skilled players)
-- **Constrained**: Medium complexity with some limitations
-- **Minimal**: Smaller, simpler shapes for learning
-- **Emergency**: Guaranteed solvable blocks as safety net
+### Block Dealing
+Each deal draws several candidate sets from the mode's weighted distribution, ranks them by how much they would help right now, and picks from that ranking according to board pressure:
+
+- **Calm board**: the deal comes from the generous end of the ranking
+- **Board under pressure** (dense, fragmented, dead cells, or simply a long game): the deal comes from the least helpful end
+- **Solvable whenever there is room**: as long as the board has an open cell for each block dealt, the deal can be placed in full, so no game is lost to the luck of the draw
+
+Block size is never capped, so a messy board does not earn easier blocks.
+
+### Difficulty Modes
+- **Easy**: favors smaller blocks
+- **Moderate**: balanced
+- **Hard**: more large and complex shapes, and pressure builds sooner
 
 ## Architecture
 
@@ -183,15 +191,16 @@ LeavesOfBlocks/
 scripts/                    # Development utilities
 ├── build.sh                # Unified build/test entry point
 ├── cleanup-project.sh      # Comprehensive project cleanup
-└── generate_icons.sh       # Icon generation and copying
+├── generate_icons.sh       # Icon generation and copying
+└── profile-memory.sh       # Memory soak: footprint growth and leaks
 
 menu.sh                     # Interactive development menu
 ```
 
 ### Key Innovations
 - **Grid State Analysis**: Real-time evaluation of player performance
-- **Tiered Block Generation**: Context-aware difficulty adjustment
-- **Solvability Validation**: Recursive backtracking ensures puzzle solvability
+- **Pressure-Based Dealing**: Candidate sets ranked by helpfulness, picked by board pressure
+- **Solvability by Construction**: Each block is reserved on a scratch grid as it is drawn, with a backtracking search as the fallback
 - **Behavior Tracking**: Comprehensive analytics without performance impact
 
 ## Deployment
