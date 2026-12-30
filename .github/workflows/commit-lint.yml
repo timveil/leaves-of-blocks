@@ -32,6 +32,9 @@ concurrency:
 jobs:
   lint:
     name: Validate commit messages
+    # Dependabot writes its own subjects, and a grouped bump's name ("... in the
+    # fastlane-tools group") runs past the width limit with nothing to shorten.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:

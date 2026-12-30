@@ -37,6 +37,10 @@ on:
       - 'scripts/build.sh'
       - 'scripts/xcode-version.sh'
       - '.xcode-version'
+  # A run older than 30 days can't be re-run, and pushes that touch none of the
+  # paths above don't start one, so main's result can go stale with no way to
+  # refresh it.
+  workflow_dispatch:
 
 permissions:
   contents: read
